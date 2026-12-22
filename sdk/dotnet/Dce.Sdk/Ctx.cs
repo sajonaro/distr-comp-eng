@@ -1,7 +1,7 @@
 // The DCE task contract for .NET.
 //
 // A DCE task is any program that reads its inputs from the directories in $DCE_INPUTS, writes
-// into $DCE_OUT and exits 0 (see dce/contract.py in the DCE repo). With this SDK:
+// into $DCE_OUT and exits 0 (see internal/contract in the DCE repo). With this SDK:
 //
 //     return DceTask.Run(ctx =>
 //     {
@@ -28,7 +28,7 @@ public sealed record Input(string Name, string Dir);
 /// <summary>One task attempt, as the contract describes it.</summary>
 public sealed class Ctx
 {
-    /// <summary>The contract's environment variables. dce/contract.py defines them; the test
+    /// <summary>The contract's environment variables. internal/contract defines them; the test
     /// fixture sdk/contract.json keeps this class in step.</summary>
     public static class Env
     {

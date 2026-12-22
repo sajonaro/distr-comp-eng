@@ -58,5 +58,4 @@ service:
 driver:
   resources:
     requests: {cpu: 100m, memory: 256Mi}
-  threads: 256              # one per task attempt in flight
-  extraEnv: []              # more DCE_* settings, see dce/config.py
+  extraEnv: []              # more DCE_* settings, see internal/config/config.go

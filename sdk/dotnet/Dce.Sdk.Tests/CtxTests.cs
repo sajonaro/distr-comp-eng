@@ -7,7 +7,7 @@ namespace Dce.Sdk.Tests;
 
 public class CtxTests
 {
-    /// <summary>sdk/contract.json: the environment the driver sets, generated from dce/contract.py.</summary>
+    /// <summary>sdk/contract.json: the environment the driver sets, written by the driver's tests (internal/contract).</summary>
     private static JsonElement Fixture()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)

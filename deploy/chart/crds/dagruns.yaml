@@ -7,7 +7,7 @@
 # The dce driver is the controller: it runs each DagRun as a durable DBOS workflow and writes
 # progress into .status. This schema rejects unknown or mistyped fields at `kubectl apply`;
 # what a schema can't check (cycles, unknown deps) the controller rejects: phase Failed, the
-# reason in .status.message and a Rejected event. dce/tests checks this schema against dce/api.py.
+# reason in .status.message and a Rejected event. internal/kube checks this schema against the Go types.
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:

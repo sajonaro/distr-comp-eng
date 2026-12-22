@@ -5,6 +5,8 @@ independent steps run in parallel pods; data moves between steps as files. A **d
 the steps, retries the ones that fail and survives its own crashes, because every decision it
 makes is checkpointed in Postgres through [DBOS](https://docs.dbos.dev).
 
+Since 0.2 the driver and the `dce` CLI are Go: one static binary each. Steps stay in any language.
+
 DCE knows nothing about the domain of a calculation: a step reads files and writes files. The
 example in this repo is one such calculation, an actuary's model defined in Excel (assumptions in
 `model.xlsx`, history in CSV files, on a Windows share) turned into a Solvency II-style capital
@@ -37,35 +39,37 @@ The walkthrough from the actuary's side is [apps/actuarial/e2e/README.md](apps/a
 | part | what it is | where |
 |---|---|---|
 | **DagRun** | a run, as a Kubernetes object: `kubectl create`, `get`, `describe`, `delete` | [deploy/chart/crds](deploy/chart/crds/dagruns.yaml) |
-| **Driver** | one pod with four parts: HTTP API for the CLI, DagRun controller, DBOS engine, Job executor | [dce/](dce/) |
+| **Driver** | one Go binary with four parts: HTTP API for the CLI, DagRun controller, DBOS engine, Job executor | [cmd/dce-driver](cmd/dce-driver/main.go), [internal/](internal/) |
 | **Postgres** | the driver's checkpoints. Control state only: no task data ever goes there | bundled by the chart, or your own |
 | **Task pod** | one Kubernetes Job per attempt of a step, running the app's image | built by the executor |
 | **App** | the model: its own code and image. DCE knows nothing about it | [apps/actuarial/](apps/actuarial/) |
 | **SDKs** | optional helpers for the task contract, in Python, Go and C# (also F#) | [sdk/](sdk/) |
 | **Data volume** | where steps write their outputs, as Arrow files | `hostPath`, or any ReadWriteMany PVC |
 | **Share** | the user's folder, mounted into steps that need it | any PVC, here SMB |
-| **CLI** | `dce run` submits, follows and downloads results. kubectl works too | [dce/cli.py](dce/cli.py) |
+| **CLI** | `dce run` submits, follows and downloads results. kubectl works too | [cmd/dce](cmd/dce/main.go) |
 
 ## How a run works
 
 ![internals](docs/diagrams/internals.svg)
 
 1. `dce run dagrun.yaml` (or `kubectl create -f`) creates a **DagRun**.
-2. The **controller** sees it through a watch, and starts a `run_dag` DBOS workflow for it.
-3. `run_dag` starts every step whose inputs are ready, as a `run_task` workflow on the CPU or
+2. The **controller** sees it through a watch, and starts a `runDag` DBOS workflow for it.
+3. `runDag` starts every step whose inputs are ready, as a `runTask` workflow on the CPU or
    GPU queue, up to `max_parallel` for the run and `DCE_MAX_PODS` / `DCE_MAX_GPU_PODS` overall.
-4. `run_task` asks the **executor** for a Job, waits for it, and on failure waits (backoff) and
-   tries a new attempt, up to `retries`.
+4. `runTask` asks the **executor** for a Job, waits for it, and on failure waits (backoff) and
+   tries a new attempt, up to `retries`. A Job that disappears (a cancel later resumed) is
+   launched again as the same attempt.
 5. A step's output directory becomes its downstream steps' input. The controller writes progress
    into the DagRun's `.status`, and every start, cancel, resume and end as an Event.
 
 Kill the driver at any point: the pods keep computing, and the new driver replays each workflow
-from its checkpoints and carries on. `make kube A="delete pod -l app.kubernetes.io/component=driver --force"` during a run shows it.
+from its checkpoints and carries on. `make kube A="delete pod -l app.kubernetes.io/component=driver --force"`
+during a run shows it; `go test ./internal/engine` proves it without a cluster (DBOS on SQLite).
 
 ## Writing a step, in any language
 
 A step is any image plus a command. Its whole contract with DCE is environment variables, files
-and the exit code ([dce/contract.py](dce/contract.py)):
+and the exit code ([internal/contract](internal/contract/contract.go)):
 
 | | |
 |---|---|
@@ -173,31 +177,34 @@ the Makefile uses the kind cluster's private kubeconfig, never your default kube
 | | |
 |---|---|
 | `make help` | the ten targets |
-| `make test` | every test: framework, SDKs (Python, Go, C#), app, Go vs Python |
+| `make test` | every test: the driver (`go test ./...`), SDKs (Python, Go, C#), app, Go vs Python |
 | `make headlamp` | Kubernetes web UI on http://localhost:4466: DagRuns, Jobs, pods and their logs |
 | `make kube A="get dagruns"` / `A="describe dagrun <run>"` | phase, progress / history |
 | `make dce A="status <run>"`, `A="cancel <run>"`, `A="resume <run>"` | per-step attempts and failures; cancel and resume |
 | `make kube A="logs deploy/dce-driver -f"` | driver logs |
 | `make kube A="exec -it deploy/dce-postgres -- psql -U dce dce"` | the control plane is rows: `select workflow_uuid, status, name from dbos.workflow_status;` |
-| `make up` again | after changing code: rebuilds, redeploys. A new driver version doesn't adopt runs started by the old one |
+| `make up` again | after changing code: rebuilds, redeploys. Runs in flight carry on, unless `engine.WorkflowVersion` changed |
 
 The driver reads its settings from `DCE_*` environment variables, listed in
-[dce/config.py](dce/config.py).
+[internal/config](internal/config/config.go).
 
 ## Layout
 
 ```
-dce/                    the framework: the driver image and the dce CLI
-  api.py                the DagRun spec, fan-out expansion, topological order
-  contract.py           the step contract: env names, paths, commit rule
-  config.py             driver settings (DCE_* env vars)
-  engine/               workflows.py: run_dag + run_task (DBOS); runs.py: start/cancel/resume/view;
-                        executor.py: what a backend implements (launch, wait, stop_run)
-  kube/                 controller.py, dagruns.py (objects, watch, events), jobs.py (one Job per attempt)
-  server.py, cli.py     the driver process + HTTP API; the command line
-  tests/
+cmd/dce-driver/         the driver: wires the parts below into one process
+cmd/dce/                the command line
+internal/
+  spec/                 the DagRun spec: decoding, validation, fan-out expansion, topological order
+  contract/             the step contract: env names, paths; writes sdk/contract.json
+  config/               driver settings (DCE_* env vars)
+  engine/               runDag + runTask (DBOS workflows), the scheduler, start/cancel/resume/view,
+                        Executor: what a backend implements (Launch, Wait, StopRun)
+  kube/                 controller, DagRun objects (watch, events, status), JobExecutor (one Job per attempt)
+  server/               the HTTP API for the CLI
+  cli/                  the command line's commands
+  api/                  the types the driver and the CLI share
 sdk/                    the SDKs: python/ (dce-sdk, dce-task), go/, dotnet/ (C#, F#);
-                        contract.json, the fixture that keeps them in step with dce/contract.py
+                        contract.json, the fixture that keeps them in step with internal/contract
 apps/actuarial/         the Excel model: inputs, calibration, montecarlo, results, tasks (Python);
                         simulate-go/ (the Go simulation); e2e/ (inputs, DagRuns, walkthrough); tests/
 deploy/                 chart/ (Helm: CRD, driver, Postgres, shares), values/ (kind, example),
@@ -208,6 +215,8 @@ docs/diagrams/          components.svg, internals.svg
 ## Limits
 
 - One driver replica: several would need distinct DBOS executor IDs.
+- The driver's HTTP API has no authentication, and DagRuns may mount any host path: expose it only
+  to people you would give `kubectl create` in the namespace.
 - One pod per attempt means seconds of startup per step: fine for steps of seconds to hours,
   not for Spark-sized tasks of milliseconds.
 - `hostPath` data isn't shared between nodes: use a ReadWriteMany PVC on multi-node clusters.

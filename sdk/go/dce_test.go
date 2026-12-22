@@ -12,7 +12,7 @@ import (
 	"github.com/apache/arrow-go/v18/arrow/memory"
 )
 
-// The environment the driver sets, generated from dce/contract.py.
+// The environment the driver sets, written by the driver's tests (internal/contract).
 type fixture struct {
 	Env    map[string]string `json:"env"`
 	Expect struct {

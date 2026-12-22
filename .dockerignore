@@ -9,4 +9,3 @@ results
 **/.pytest_cache
 **/bin
 **/obj
-dce/tests

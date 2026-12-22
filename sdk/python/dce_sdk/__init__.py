@@ -1,7 +1,7 @@
 """dce-sdk: the DCE task contract for Python.
 
 A DCE task is any program that reads its inputs from $DCE_IN_<DEP>, writes into $DCE_OUT and
-exits 0 (see dce/contract.py in the DCE repo). This package makes that short in Python: write
+exits 0 (see internal/contract in the DCE repo). This package makes that short in Python: write
 a plain function taking a Ctx, and run it with `dce-task module:function`.
 
     # mypkg/double.py
@@ -34,7 +34,8 @@ import pyarrow.ipc as ipc
 
 __all__ = ["Ctx", "load", "main"]
 
-# The contract's names. They mirror dce/contract.py; the DCE repo tests that they agree.
+# The contract's names, as the driver sets them (internal/contract); tests/test_contract.py
+# reads them back from sdk/contract.json.
 RUN_ID, RUN_NAME, TASK, ATTEMPT = "DCE_RUN_ID", "DCE_RUN_NAME", "DCE_TASK", "DCE_ATTEMPT"
 DEVICE, INPUTS, PARAMS, OUT_ENV = "DCE_DEVICE", "DCE_INPUTS", "DCE_PARAMS", "DCE_OUT"
 

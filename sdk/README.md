@@ -1,6 +1,6 @@
 # DCE SDKs
 
-A DCE step is any program that honours the task contract ([dce/contract.py](../dce/contract.py)):
+A DCE step is any program that honours the task contract ([internal/contract](../internal/contract/contract.go)):
 read params and input directories from environment variables, write into `$DCE_OUT`, exit 0.
 No SDK is required; each of these only makes that short in its language.
 
@@ -21,10 +21,10 @@ Data is Apache Arrow IPC (`<key>.arrow`), which every language reads; small resu
 
 ## Staying in step with the contract
 
-[contract.json](contract.json) is the exact environment the driver gives one attempt, generated
-from `dce/contract.py` (`uv run python dce/tests/contract_fixture.py`). The Python tests fail if it
-is stale, and the Go and C# tests parse it, so no SDK can drift from the driver.
+[contract.json](contract.json) is the exact environment the driver gives one attempt, written by
+the driver's own tests (`go test ./internal/contract -update`), which fail if it is stale. The
+Python, Go and C# SDK tests read it back, so no SDK can drift from the driver.
 
 ```bash
-make test        # Python (and the fixture check), Go (needs Go), C# (in the .NET SDK container)
+make test        # the driver and the fixture check, then Python, Go and C# (in the .NET SDK container)
 ```

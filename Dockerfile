@@ -1,10 +1,12 @@
-# The DCE driver: engine + Kubernetes controller + HTTP API. Task images are separate (apps/).
-FROM python:3.12-slim
-COPY --from=ghcr.io/astral-sh/uv:0.8 /uv /usr/local/bin/uv
-WORKDIR /app
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
-COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
-COPY dce ./dce
-RUN uv sync --frozen --no-dev
-CMD ["uvicorn", "dce.server:app", "--host", "0.0.0.0", "--port", "8000"]
+# The DCE driver: one static Go binary. Task images are separate (apps/).
+FROM golang:1.27 AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd cmd
+COPY internal internal
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /dce-driver ./cmd/dce-driver
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /dce-driver /dce-driver
+ENTRYPOINT ["/dce-driver"]

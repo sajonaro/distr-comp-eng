@@ -1,36 +1,21 @@
+# Development environment for the Python parts: the Python SDK (sdk/python) and the Excel
+# example (apps/actuarial). The DCE driver and CLI are Go: see go.mod.
 [project]
-name = "dce"
-version = "0.1.0"
-description = "Lean distributed calculation engine: DAGs of any-language container tasks on Kubernetes, Arrow files on volumes, CPU or GPU per task, DBOS/Postgres as the control plane"
+name = "dce-dev"
+version = "0.2.0"
 license = "MIT"
 requires-python = ">=3.12"
-# The framework only: driver, controller, CLI. Task code and its dependencies live in apps/.
-dependencies = [
-    "dbos>=3.9",
-    "fastapi>=0.115",
-    "uvicorn>=0.30",
-    "kubernetes>=31",
-    "pydantic>=2.7",
-    "pyyaml>=6",
-]
-
-[project.scripts]
-dce = "dce.cli:main"
+dependencies = []
 
 [dependency-groups]
-# Development: tests, plus the SDK and the apps installed editable, so one venv runs everything.
 dev = ["pytest>=8", "dce-sdk", "dce-actuarial"]
+
+[tool.uv]
+package = false
 
 [tool.uv.sources]
 dce-sdk = { path = "sdk/python", editable = true }
 dce-actuarial = { path = "apps/actuarial", editable = true }
 
-[tool.hatch.build.targets.wheel]
-packages = ["dce"]
-
 [tool.pytest.ini_options]
-testpaths = ["dce/tests", "sdk/python/tests", "apps/actuarial/tests"]
-
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+testpaths = ["sdk/python/tests", "apps/actuarial/tests"]

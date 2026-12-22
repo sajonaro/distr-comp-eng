@@ -1,7 +1,7 @@
 // Package dce is the DCE task contract for Go.
 //
 // A DCE task is any program that reads its inputs from the directories in $DCE_INPUTS, writes
-// into $DCE_OUT and exits 0 (see dce/contract.py in the DCE repo). This package makes that short:
+// into $DCE_OUT and exits 0 (see internal/contract in the DCE repo). This package makes that short:
 //
 //	func main() {
 //		dce.Run(func(ctx *dce.Ctx) error {
@@ -30,7 +30,7 @@ import (
 	"time"
 )
 
-// The contract's environment variables. dce/contract.py defines them; sdk/contract.json is the
+// The contract's environment variables. internal/contract defines them; sdk/contract.json is the
 // test fixture that keeps this package in step.
 const (
 	EnvRunID   = "DCE_RUN_ID"

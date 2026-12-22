@@ -36,7 +36,6 @@ spec:
             - {name: DCE_MAX_GPU_PODS, value: {{ $t.maxGpuPods | quote }}}
             - {name: DCE_JOB_TTL_S, value: {{ $t.jobTtlSeconds | quote }}}
             - {name: DCE_GPU, value: {{ $t.gpu | toJson | quote }}}
-            - {name: DCE_THREADS, value: {{ .Values.driver.threads | quote }}}
             - name: DCE_DB_URL
               valueFrom: {secretKeyRef: {name: {{ include "dce.dbSecret" . }}, key: url}}
             {{- with .Values.driver.extraEnv }}

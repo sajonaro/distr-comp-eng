@@ -67,9 +67,10 @@ deploy:    ## DCE on the cluster: the DagRun CRD, then the chart with $(VALUES) 
 e2e:       ## the Excel example on kind: inputs to the share, run, results to ./results (GO=1: simulate in Go)
 	mkdir -p $(DATA)/smb-share/scr-2026q4 && cp -r $(ACT)/e2e/inputs/. $(DATA)/smb-share/scr-2026q4/
 	chmod -R a+rwX $(DATA)/smb-share/scr-2026q4
-	uv run dce run $(ACT)/e2e/dagrun$(if $(GO),-go).yaml
+	go run ./cmd/dce run $(ACT)/e2e/dagrun$(if $(GO),-go).yaml
 
-test:      ## every test: pytest (framework, Python SDK, app), the Go SDK, the C# SDK (in a container)
+test:      ## every test: the driver (Go), the SDKs (Go, Python, C# in a container), the Excel example
+	go test ./...
 	uv run pytest -q
 	cd sdk/go && go test ./...
 	docker run --rm -v $(CURDIR)/sdk:/sdk -w /sdk/dotnet mcr.microsoft.com/dotnet/sdk:9.0 dotnet test Dce.Sdk.Tests
@@ -82,4 +83,4 @@ kube:      ## kubectl against the cluster, in the DCE namespace: make kube A="ge
 	$(K) $(A)
 
 dce:       ## the dce CLI against $(DCE_URL): make dce A=ls
-	uv run dce $(A)
+	go run ./cmd/dce $(A)
