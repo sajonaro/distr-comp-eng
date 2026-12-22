@@ -246,7 +246,7 @@ d = D("how-to-use", 1088, 640,
       "simulate (8 shards of the 400,000 years in parallel, in Python or Go) and report (risk measures, EP curve and "
       "results.xlsx, which needs every shard); the workbook comes back to the share and to the user's machine, and "
       "changing an assumption and running again gives a new results folder.",
-      "DCE · HOW TO USE", "Running the Excel model on DCE", out=E2E)
+      "DCE · HOW TO USE", "Example use case: calculating a model defined in Excel files", out=E2E)
 d.zone(32, 376, 1024, 168, "3 · DCE PIPELINE")
 # user steps
 d.arrow("M 256,208 H 352", MUTED)                                             # prepare -> run
