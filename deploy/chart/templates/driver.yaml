@@ -16,6 +16,12 @@ spec:
         app.kubernetes.io/component: driver
     spec:
       serviceAccountName: {{ .Release.Name }}-driver
+      {{- if .Values.database.bundled }}
+      initContainers:   # start once the bundled Postgres accepts connections, not in a crash loop
+        - name: wait-for-postgres
+          image: postgres:16-alpine
+          command: [sh, -c, "until pg_isready -q -h {{ .Release.Name }}-postgres -U dce; do sleep 1; done"]
+      {{- end }}
       containers:
         - name: driver
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"

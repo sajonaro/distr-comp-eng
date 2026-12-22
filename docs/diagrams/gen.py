@@ -182,7 +182,7 @@ d.node(288, 420, 320, 80, "focal", "Job executor", ["one Kubernetes Job per atte
 d.node(288, 576, 320, 80, "store", "Postgres", ["DBOS checkpoints", "control state only, never data"], tag="STATE")
 d.node(680, 208, 176, 96, "external", "kube-apiserver", ["DagRun CRD", "Jobs · Events"], tag="K8S")
 d.node(688, 400, 176, 120, "backend", "Python pod", ["apps/actuarial", "+ dce-sdk (optional)", "prepare · simulate · report"], tag="PY", stacked=True)
-d.node(880, 400, 168, 120, "backend", "Go pod", ["simulate-go", "plain binary, no DCE code", "simulate"], tag="GO", stacked=True)
+d.node(880, 400, 168, 120, "backend", "Go pod", ["simulate-go", "+ Go SDK (optional)", "simulate"], tag="GO", stacked=True)
 d.node(688, 600, 176, 80, "store", "Data volume", ["Arrow files", "run/task/attempt-n"], tag="DATA")
 d.node(880, 600, 168, 80, "input", "Windows share", ["SMB PVC", "/dce/mnt/share"], tag="SMB")
 d.legend(800, [("input", "You / your files"), ("focal", "DCE"), ("backend", "App code"), ("store", "State and data"),

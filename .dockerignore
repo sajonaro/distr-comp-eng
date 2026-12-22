@@ -1,5 +1,12 @@
+# Build context: only the source. Local data and build output never go into an image.
 .venv
 .git
 .kube
+.data
+.push
+results
 **/__pycache__
+**/.pytest_cache
+**/bin
+**/obj
 dce/tests

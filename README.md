@@ -41,7 +41,7 @@ The walkthrough from the actuary's side is [apps/actuarial/e2e/README.md](apps/a
 | **Postgres** | the driver's checkpoints. Control state only: no task data ever goes there | bundled by the chart, or your own |
 | **Task pod** | one Kubernetes Job per attempt of a step, running the app's image | built by the executor |
 | **App** | the model: its own code and image. DCE knows nothing about it | [apps/actuarial/](apps/actuarial/) |
-| **SDK** | optional Python helper for the task contract: `dce-task module:function` | [sdk/python/](sdk/python/) |
+| **SDKs** | optional helpers for the task contract, in Python, Go and C# (also F#) | [sdk/](sdk/) |
 | **Data volume** | where steps write their outputs, as Arrow files | `hostPath`, or any ReadWriteMany PVC |
 | **Share** | the user's folder, mounted into steps that need it | any PVC, here SMB |
 | **CLI** | `dce run` submits, follows and downloads results. kubectl works too | [dce/cli.py](dce/cli.py) |
@@ -79,12 +79,17 @@ and the exit code ([dce/contract.py](dce/contract.py)):
 Data goes in Arrow IPC files (`<key>.arrow`): every language reads them, and readers map them
 into memory instead of parsing. Small results go in JSON.
 
-- **Python** with the SDK: a function `def simulate(ctx)`, run as `command: [dce-task, actuarial.tasks:simulate]`.
+Optional SDKs make the contract short, with the same `Ctx` in each language ([sdk/](sdk/README.md)):
+
+- **Python**: a function `def simulate(ctx)`, run as `command: [dce-task, actuarial.tasks:simulate]`.
   `ctx.read("years")` maps an input file into memory, `ctx.write(...)` writes one. See
   [apps/actuarial/actuarial/tasks.py](apps/actuarial/actuarial/tasks.py).
-- **Go**, no DCE code at all: [apps/actuarial/simulate-go/main.go](apps/actuarial/simulate-go/main.go)
-  reads `$DCE_INPUTS`, writes `$DCE_OUT/years.arrow` and exits 0. Swapping it in changes two lines
-  of the DagRun ([dagrun-go.yaml](apps/actuarial/e2e/dagrun-go.yaml)); the report can't tell.
+- **Go**: `dce.Run(fn)` as the whole of `main`. [apps/actuarial/simulate-go](apps/actuarial/simulate-go/main.go)
+  reads `portfolio.json` and writes `years.arrow` with it. Swapping it in for the Python step changes
+  two lines of the DagRun ([dagrun-go.yaml](apps/actuarial/e2e/dagrun-go.yaml)); the report can't tell.
+- **C# and F#**: `return DceTask.Run(ctx => ...)` from `Main`, package `Dce.Sdk` ([sdk/dotnet](sdk/dotnet/Dce.Sdk/Ctx.cs)).
+
+Any other language just reads the environment variables and writes files.
 
 ## DagRun reference
 
@@ -182,7 +187,8 @@ dce/                    the framework: the driver image and the dce CLI
   kube/                 controller.py, dagruns.py (objects, watch, events), jobs.py (one Job per attempt)
   server.py, cli.py     the driver process + HTTP API; the command line
   tests/
-sdk/python/             dce-sdk: Ctx, Arrow helpers, dce-task
+sdk/                    the SDKs: python/ (dce-sdk, dce-task), go/, dotnet/ (C#, F#);
+                        contract.json, the fixture that keeps them in step with dce/contract.py
 apps/actuarial/         the Excel model: inputs, calibration, montecarlo, results, tasks (Python);
                         simulate-go/ (the Go simulation); e2e/ (inputs, DagRuns, walkthrough); tests/
 deploy/                 chart/ (Helm: CRD, driver, Postgres, shares), values/ (kind, example),

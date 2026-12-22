@@ -87,7 +87,7 @@ make e2e-go      # or: dce run apps/actuarial/e2e/dagrun-go.yaml
 [`dagrun-go.yaml`](dagrun-go.yaml) differs in two lines: the `simulate` node runs the image
 `dce-actuarial-go:dev` with command `/simulate`, a Go binary built from
 [`simulate-go/`](../simulate-go/main.go). It reads the same `portfolio.json` and writes the same
-`years.arrow`, without any DCE library, so `prepare` and `report` don't change. Go draws its own
+`years.arrow` through the Go SDK ([sdk/go](../../../sdk/go/dce.go)), so `prepare` and `report` don't change. Go draws its own
 random numbers, so its results match the Python run within Monte Carlo error, not to the cent:
 
 | | Python | Go |
