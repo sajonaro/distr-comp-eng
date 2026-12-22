@@ -7,6 +7,7 @@ __pycache__/
 .push/
 results/
 *.local.yaml
+.env
 bin/
 obj/
 .terraform/

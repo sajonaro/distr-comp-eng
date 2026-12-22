@@ -150,18 +150,21 @@ a file of your own; [values.yaml](deploy/chart/values.yaml) documents each one.
 # local: kind (deploy/values/kind.yaml)
 make up
 
-# any cluster: copy deploy/values/cluster.example.yaml to my-cluster.yaml and edit it, then
-make images push REGISTRY=registry.example.com/team
-make deploy VALUES=my-cluster.yaml DCE_KUBECONFIG=~/.kube/my-cluster
-# ...or render plain manifests for whatever applies them (GitOps, another kubectl):
-make manifests VALUES=my-cluster.yaml > dce.yaml
+# any cluster: copy .env.example to .env and deploy/values/cluster.example.yaml to
+# deploy/values/my-cluster.local.yaml, fill both in, then
+make build push    # images -> $REGISTRY
+make deploy        # helm, with $DCE_KUBECONFIG
+make apply         # ...or: helm renders locally, $KUBECTL applies (a cluster behind a wrapper)
+make cli A=ls      # the dce CLI against $DCE_URL
+# ...or render plain manifests for whatever applies them (GitOps):
+make manifests > dce.yaml
 ```
 
 With Terraform, [deploy/terraform](deploy/terraform) installs the same chart as a `helm_release`.
 
-Values files ending in `.local.yaml` are git-ignored: keep your own infrastructure there.
-The Makefile only ever uses `DCE_KUBECONFIG` (default: the kind cluster's private kubeconfig),
-never your default kube context.
+`.env` and values files ending in `.local.yaml` are git-ignored: your infrastructure stays out
+of the repo, and `.env` is the one place that says how this checkout reaches it. Without `.env`,
+the Makefile uses the kind cluster's private kubeconfig, never your default kube context.
 
 ## Operating it
 
