@@ -32,8 +32,7 @@ parameters, so you can see the calibration recover them.
 On the kind cluster the share is a Samba server, and its files are in `.data/smb-share/`:
 
 ```bash
-make smb            # once: the SMB CSI driver and the share
-make e2e-upload     # copy inputs/ to the share as folder scr-2026q4 (make e2e does this too)
+make e2e            # copies inputs/ to the share as folder scr-2026q4, then runs
 ```
 
 ## 2. Run it
@@ -81,7 +80,7 @@ connects those to DCE's files.
 ### The same run with the simulation in Go
 
 ```bash
-make e2e-go      # or: dce run apps/actuarial/e2e/dagrun-go.yaml
+make e2e GO=1    # or: dce run apps/actuarial/e2e/dagrun-go.yaml
 ```
 
 [`dagrun-go.yaml`](dagrun-go.yaml) differs in two lines: the `simulate` node runs the image

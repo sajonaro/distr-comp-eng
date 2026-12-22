@@ -5,6 +5,6 @@ data: {hostPath: /dce-data}
 service: {type: NodePort, nodePort: 30080}   # deploy/dev/kind-cluster.yaml maps it to localhost:18080
 tasks: {maxPods: 6}
 shares:
-  win-share:                                 # the "Windows share": Samba from `make smb`
+  win-share:                                 # the "Windows share": Samba, set up by `make up`
     source: //smb-server.dce.svc.cluster.local/share
     secret: smb-creds

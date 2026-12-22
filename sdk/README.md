@@ -26,6 +26,5 @@ from `dce/contract.py` (`uv run python dce/tests/contract_fixture.py`). The Pyth
 is stale, and the Go and C# tests parse it, so no SDK can drift from the driver.
 
 ```bash
-make test        # Python SDK (and the fixture check)
-make test-sdks   # Go (needs Go) and C# (runs in the .NET SDK container)
+make test        # Python (and the fixture check), Go (needs Go), C# (in the .NET SDK container)
 ```

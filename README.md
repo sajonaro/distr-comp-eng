@@ -15,10 +15,9 @@ figure from 400,000 simulated years, with the results written back as `results.x
 ![how to use](apps/actuarial/e2e/how-to-use.svg)
 
 ```bash
-make up            # once: kind cluster, images, Postgres, driver
-make smb           # once: the "Windows share" (Samba + the SMB CSI driver)
+make up            # kind cluster, images, the "Windows share" (Samba), DCE
 make e2e           # copy the example inputs to the share, run, download results.xlsx
-make e2e-go        # the same run with the simulation written in Go
+make e2e GO=1      # the same run with the simulation written in Go
 ```
 
 The example's pipeline has three steps, and each is a step for a reason:
@@ -61,7 +60,7 @@ The walkthrough from the actuary's side is [apps/actuarial/e2e/README.md](apps/a
    into the DagRun's `.status`, and every start, cancel, resume and end as an Event.
 
 Kill the driver at any point: the pods keep computing, and the new driver replays each workflow
-from its checkpoints and carries on. `make kill-driver` during a run shows it.
+from its checkpoints and carries on. `make kube A="delete pod -l app.kubernetes.io/component=driver --force"` during a run shows it.
 
 ## Writing a step, in any language
 
@@ -124,8 +123,9 @@ schema can't see (cycles, unknown deps): phase `Failed`, the reason in `.status.
 
 **GPU steps** (`device: gpu`) ask for `gpus` × `nvidia.com/gpu`, land on GPU nodes through the
 driver's `DCE_GPU` setting (node selector, tolerations, runtime class), wait in their own queue so
-CPU and GPU work never starve each other, and get `DCE_DEVICE=gpu`. On kind, `make gpu-fake`
-advertises a fake GPU to test scheduling.
+CPU and GPU work never starve each other, and get `DCE_DEVICE=gpu`. On kind, a fake GPU tests
+scheduling: `kubectl patch node dce-control-plane --subresource=status --type=json -p
+'[{"op":"add","path":"/status/capacity/nvidia.com~1gpu","value":"1"}]'`.
 
 **Volumes**: anything Kubernetes mounts works, because DCE only needs a PVC (or a node directory).
 A Windows file server is a PVC through the [SMB CSI driver](https://github.com/kubernetes-csi/csi-driver-smb):
@@ -152,15 +152,13 @@ make up
 
 # any cluster: copy .env.example to .env and deploy/values/cluster.example.yaml to
 # deploy/values/my-cluster.local.yaml, fill both in, then
-make build push    # images -> $REGISTRY
-make terraform A="apply -auto-approve"   # the chart as a helm_release, Terraform in a container
-make deploy        # ...or: helm, with $DCE_KUBECONFIG
-make apply         # ...or: helm renders locally, $KUBECTL applies (a cluster behind a wrapper)
-make cli A=ls      # the dce CLI against $DCE_URL
-make headlamp      # Kubernetes web UI on http://localhost:4466: DagRuns, Jobs, pod logs
-# ...or render plain manifests for whatever applies them (GitOps):
-make manifests > dce.yaml
+make push          # build the images, push them to $REGISTRY
+make deploy        # the CRD, then the chart as a helm_release (Terraform, in a container)
+make dce A=ls      # the dce CLI against $DCE_URL
 ```
+
+Plain manifests, for GitOps or any other way of applying them:
+`helm template dce deploy/chart -f <values> --include-crds`.
 
 The tools that need the cluster run as containers in [compose.yaml](compose.yaml): Terraform
 ([deploy/terraform](deploy/terraform)), crane (image push) and Headlamp. Each gets one file of
@@ -174,13 +172,14 @@ the Makefile uses the kind cluster's private kubeconfig, never your default kube
 
 | | |
 |---|---|
-| `make help` | every target |
-| `make test` | framework, SDK and app tests (with Go installed, also Go vs Python) |
-| `kubectl get dagruns` / `describe dagrun <run>` | phase, progress / history |
-| `dce status <run>`, `dce cancel <run>`, `dce resume <run>` | per-step attempts and failures; cancel and resume |
-| `make kill-driver` mid-run | recovery: the run finishes with exactly one Job per step |
-| `make psql` | the control plane is rows: `select workflow_uuid, status, name from dbos.workflow_status;` |
-| `make redeploy` | after changing `dce/`. A new driver version doesn't adopt runs started by the old one |
+| `make help` | the ten targets |
+| `make test` | every test: framework, SDKs (Python, Go, C#), app, Go vs Python |
+| `make headlamp` | Kubernetes web UI on http://localhost:4466: DagRuns, Jobs, pods and their logs |
+| `make kube A="get dagruns"` / `A="describe dagrun <run>"` | phase, progress / history |
+| `make dce A="status <run>"`, `A="cancel <run>"`, `A="resume <run>"` | per-step attempts and failures; cancel and resume |
+| `make kube A="logs deploy/dce-driver -f"` | driver logs |
+| `make kube A="exec -it deploy/dce-postgres -- psql -U dce dce"` | the control plane is rows: `select workflow_uuid, status, name from dbos.workflow_status;` |
+| `make up` again | after changing code: rebuilds, redeploys. A new driver version doesn't adopt runs started by the old one |
 
 The driver reads its settings from `DCE_*` environment variables, listed in
 [dce/config.py](dce/config.py).
@@ -212,7 +211,7 @@ docs/diagrams/          gen.py draws every diagram
 - One pod per attempt means seconds of startup per step: fine for steps of seconds to hours,
   not for Spark-sized tasks of milliseconds.
 - `hostPath` data isn't shared between nodes: use a ReadWriteMany PVC on multi-node clusters.
-- Step outputs are never deleted automatically (`make clean-data`).
+- Step outputs are never deleted automatically (on kind: `rm -r .data/r*`).
 
 ## License
 

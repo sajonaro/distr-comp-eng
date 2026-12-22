@@ -1,15 +1,14 @@
 # Deploy DCE with Terraform
 
 This installs the Helm chart ([../chart](../chart)) as one `helm_release`. Use it when your
-cluster is managed with Terraform; otherwise `make deploy` does the same thing.
+cluster is managed with Terraform; `make deploy` uses it too.
 
 From the repo root, Terraform runs in a container (the `tf` service of
 [compose.yaml](../../compose.yaml)) with its variables taken from `.env`:
 
 ```bash
-make terraform                          # init, select workspace $TF_WORKSPACE, plan
-make terraform A="apply -auto-approve"
-make terraform A="destroy -auto-approve"
+make deploy                             # the CRD, init, workspace $TF_WORKSPACE, apply
+docker compose run --rm tf plan         # anything else: plan, destroy, state list ...
 ```
 
 | .env | becomes |

@@ -8,6 +8,6 @@ nodes:
         hostPort: 18080
     extraMounts:
       # task data (Arrow files) lives in ./.data on your machine, /dce-data on the node.
-      # __DATA_DIR__ is filled in by `make cluster` (kind wants an absolute path).
+      # __DATA_DIR__ is filled in by `make up` (kind wants an absolute path).
       - hostPath: __DATA_DIR__
         containerPath: /dce-data

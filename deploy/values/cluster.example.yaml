@@ -1,6 +1,6 @@
 # A real, multi-node cluster. Copy this file to my-cluster.local.yaml (git-ignored), fill in
 # your values, and name it in .env (VALUES, next to REGISTRY, DCE_KUBECONFIG or KUBECTL); then
-#   make build push && make deploy        # or make apply, or make manifests > dce.yaml
+#   make push && make deploy
 image:
   repository: registry.example.com/team/dce
   tag: dev

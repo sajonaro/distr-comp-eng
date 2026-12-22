@@ -1,5 +1,5 @@
 # Tools that run in containers, configured from .env (compose reads it from this folder).
-# Use them through the Makefile: make terraform A=plan, make push, make headlamp.
+# Use them through the Makefile: make deploy, make push, make headlamp.
 # Each gets the one kubeconfig named by DCE_KUBECONFIG, read-only, and nothing else of ~/.kube.
 volumes:
   tfdata:
