@@ -5,11 +5,12 @@ independent steps run in parallel pods; data moves between steps as files. A **d
 the steps, retries the ones that fail and survives its own crashes, because every decision it
 makes is checkpointed in Postgres through [DBOS](https://docs.dbos.dev).
 
-The use case in this repo: an actuary's **Excel model** (assumptions in `model.xlsx`, history in
-CSV files, on a Windows share) turned into a Solvency II-style capital figure from 400,000
-simulated years, with the results written back as `results.xlsx`.
+DCE knows nothing about the domain of a calculation: a step reads files and writes files. The
+example in this repo is one such calculation, an actuary's model defined in Excel (assumptions in
+`model.xlsx`, history in CSV files, on a Windows share) turned into a Solvency II-style capital
+figure from 400,000 simulated years, with the results written back as `results.xlsx`.
 
-## How to use
+## Example: a model defined in Excel files
 
 ![how to use](apps/actuarial/e2e/how-to-use.svg)
 
@@ -20,7 +21,7 @@ make e2e           # copy the example inputs to the share, run, download results
 make e2e-go        # the same run with the simulation written in Go
 ```
 
-The pipeline has three steps, and each is a step for a reason:
+The example's pipeline has three steps, and each is a step for a reason:
 
 | step | does | why it is a separate step |
 |---|---|---|

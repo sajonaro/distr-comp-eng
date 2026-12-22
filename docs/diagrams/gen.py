@@ -139,11 +139,11 @@ class D:
 # =========================================================== components
 d = D("components", 1120, 848,
       "dce components: Kubernetes, the DCE driver, the SDK and app code",
-      "The user keeps model.xlsx and CSV data in a folder on a Windows share and starts a run with the dce CLI (or "
+      "The user keeps input files (in the example, model.xlsx and CSV data) in a folder on a share and starts a run with the dce CLI (or "
       "kubectl); inside Kubernetes the DCE driver's HTTP API creates a DagRun object, its controller watches DagRuns and "
       "starts a durable DBOS workflow per run, checkpointed in Postgres, and its Job executor asks the API server for one "
       "Job per task attempt; task pods run app code, Python with the optional dce-sdk or a plain Go binary, reading and "
-      "writing Arrow files on the data volume and the Excel folder on the SMB share.",
+      "writing Arrow files on the data volume and the input folder on the SMB share.",
       "DCE · COMPONENTS", "What runs where in a DCE deployment")
 d.zone(240, 136, 848, 600, "KUBERNETES · NAMESPACE DCE")
 d.zone(264, 168, 368, 352, "DCE DRIVER · dce/")
@@ -152,7 +152,7 @@ d.zone(672, 360, 392, 200, "TASK PODS · apps/")
 d.arrow("M 208,440 H 248 Q 256,440 256,432 V 252 Q 256,244 264,244 H 288", LINK)       # CLI -> HTTP API
 d.label(248, 440, "DCE RUN", "below")
 d.arrow("M 32,200 H 24 Q 16,200 16,208 V 760 Q 16,768 24,768 H 956 Q 964,768 964,760 V 680", MUTED, dashed=True, start=True)
-d.label(540, 768, "THE SAME FOLDER: \\\\SHARE\\SCR-2026Q4", "below")
+d.label(540, 768, "THE SAME FOLDER ON THE SHARE", "below")
 # driver
 d.arrow("M 364,204 V 188 H 752 Q 760,188 760,196 V 208", LINK)                         # API -> DagRun
 d.label(560, 188, "CREATE DAGRUN")
@@ -173,7 +173,7 @@ d.arrow("M 776,560 V 600", MUTED, start=True)
 d.label(776, 580, "ARROW FILES", "left")
 d.arrow("M 964,560 V 600", MUTED, start=True)
 d.label(964, 580, "READ · PUBLISH", "right")
-d.node(32, 160, 176, 80, "input", "Excel folder", ["model.xlsx · data/*.csv", "results/<run>/"], tag="YOU")
+d.node(32, 160, 176, 80, "input", "Input folder", ["e.g. model.xlsx · *.csv", "results/<run>/"], tag="YOU")
 d.node(32, 400, 176, 80, "input", "dce CLI", ["dce run dagrun.yaml", "or kubectl create -f"], tag="YOU")
 d.node(288, 204, 152, 80, "focal", "HTTP API", ["for the CLI", "serves output files"], tag="SERVER")
 d.node(456, 204, 152, 80, "focal", "Controller", ["watch DagRuns", "status · events"], tag="KUBE")
@@ -181,10 +181,10 @@ d.node(288, 312, 320, 80, "focal", "Engine: DBOS workflows", ["run_dag schedules
 d.node(288, 420, 320, 80, "focal", "Job executor", ["one Kubernetes Job per attempt", "task contract: env, files, exit code"], tag="KUBE")
 d.node(288, 576, 320, 80, "store", "Postgres", ["DBOS checkpoints", "control state only, never data"], tag="STATE")
 d.node(680, 208, 176, 96, "external", "kube-apiserver", ["DagRun CRD", "Jobs · Events"], tag="K8S")
-d.node(688, 400, 176, 120, "backend", "Python pod", ["apps/actuarial", "+ dce-sdk (optional)", "prepare · simulate · report"], tag="PY", stacked=True)
-d.node(880, 400, 168, 120, "backend", "Go pod", ["simulate-go", "+ Go SDK (optional)", "simulate"], tag="GO", stacked=True)
+d.node(688, 400, 176, 120, "backend", "Python pod", ["your step, e.g.", "apps/actuarial", "+ dce-sdk (optional)"], tag="PY", stacked=True)
+d.node(880, 400, 168, 120, "backend", "Go pod", ["your step, e.g.", "simulate-go", "+ Go SDK (optional)"], tag="GO", stacked=True)
 d.node(688, 600, 176, 80, "store", "Data volume", ["Arrow files", "run/task/attempt-n"], tag="DATA")
-d.node(880, 600, 168, 80, "input", "Windows share", ["SMB PVC", "/dce/mnt/share"], tag="SMB")
+d.node(880, 600, 168, 80, "input", "Share (optional)", ["SMB PVC", "/dce/mnt/share"], tag="SMB")
 d.legend(800, [("input", "You / your files"), ("focal", "DCE"), ("backend", "App code"), ("store", "State and data"),
                ("external", "Kubernetes API"), ("api", "API call"), ("back", "Read / write")])
 d.render()
