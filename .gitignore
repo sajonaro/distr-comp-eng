@@ -9,3 +9,8 @@ results/
 *.local.yaml
 bin/
 obj/
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+terraform.tfvars

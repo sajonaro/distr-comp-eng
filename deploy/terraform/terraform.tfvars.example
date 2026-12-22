@@ -1,0 +1,5 @@
+# cp terraform.tfvars.example terraform.tfvars (git-ignored), then terraform init && terraform apply
+kubeconfig   = "~/.kube/my-cluster"
+values_files = ["../values/my-cluster.local.yaml"]    # a copy of ../values/cluster.example.yaml
+# database_password = "..."                           # or: export TF_VAR_database_password=...
+# set = { "tasks.maxPods" = "16" }

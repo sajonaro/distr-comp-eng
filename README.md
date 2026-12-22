@@ -157,6 +157,8 @@ make deploy VALUES=my-cluster.yaml DCE_KUBECONFIG=~/.kube/my-cluster
 make manifests VALUES=my-cluster.yaml > dce.yaml
 ```
 
+With Terraform, [deploy/terraform](deploy/terraform) installs the same chart as a `helm_release`.
+
 Values files ending in `.local.yaml` are git-ignored: keep your own infrastructure there.
 The Makefile only ever uses `DCE_KUBECONFIG` (default: the kind cluster's private kubeconfig),
 never your default kube context.
@@ -193,7 +195,7 @@ sdk/                    the SDKs: python/ (dce-sdk, dce-task), go/, dotnet/ (C#,
 apps/actuarial/         the Excel model: inputs, calibration, montecarlo, results, tasks (Python);
                         simulate-go/ (the Go simulation); e2e/ (inputs, DagRuns, walkthrough); tests/
 deploy/                 chart/ (Helm: CRD, driver, Postgres, shares), values/ (kind, example),
-                        dev/ (kind cluster, Samba and NFS fixtures)
+                        terraform/ (the chart as a helm_release), dev/ (kind cluster, Samba and NFS fixtures)
 docs/diagrams/          gen.py draws every diagram
 ```
 
