@@ -2,6 +2,7 @@
 name = "dce"
 version = "0.1.0"
 description = "Lean distributed calculation engine: DAGs of any-language container tasks on Kubernetes, Arrow files on volumes, CPU or GPU per task, DBOS/Postgres as the control plane"
+license = "MIT"
 requires-python = ">=3.12"
 # The framework only: driver, controller, CLI. Task code and its dependencies live in apps/.
 dependencies = [

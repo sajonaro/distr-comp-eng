@@ -7,7 +7,7 @@ No SDK is required; each of these only makes that short in its language.
 | | package | run a step | read | write |
 |---|---|---|---|---|
 | **Python** | [python/](python/) `dce-sdk` | `command: [dce-task, pkg.module:fn]`, `def fn(ctx)` | `ctx.read("years")`, `ctx.read_all(...)`, `ctx.read_json(...)` | `ctx.write(...)`, `ctx.write_json(...)`, `ctx.path(...)` |
-| **Go** | [go/](go/) `github.com/sajonaro/distr-comp-eng/sdk/go` | `func main() { dce.Run(fn) }`, `fn(ctx *dce.Ctx) error` | `ctx.ReadArrow(...)`, `ctx.ReadArrowAll(...)`, `ctx.ReadJSON(...)` | `ctx.WriteArrow(...)`, `ctx.WriteJSON(...)`, `ctx.Path(...)` |
+| **Go** | [go/](go/) `go get github.com/sajonaro/distr-comp-eng/sdk/go@v0.1.0` | `func main() { dce.Run(fn) }`, `fn(ctx *dce.Ctx) error` | `ctx.ReadArrow(...)`, `ctx.ReadArrowAll(...)`, `ctx.ReadJSON(...)` | `ctx.WriteArrow(...)`, `ctx.WriteJSON(...)`, `ctx.Path(...)` |
 | **C#, F#** | [dotnet/](dotnet/) `Dce.Sdk` | `return DceTask.Run(ctx => ...)` from `Main` | `ctx.ReadArrow(...)`, `ctx.ReadArrowAll(...)`, `ctx.ReadJson<T>(...)` | `ctx.WriteArrow(...)`, `ctx.WriteJson(...)`, `ctx.PathFor(...)` |
 
 All three give the same `Ctx`: run id and name, task, attempt, device, params (`Param`/`ParamOr`),

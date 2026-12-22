@@ -203,3 +203,7 @@ docs/diagrams/          gen.py draws every diagram
   not for Spark-sized tasks of milliseconds.
 - `hostPath` data isn't shared between nodes: use a ReadWriteMany PVC on multi-node clusters.
 - Step outputs are never deleted automatically (`make clean-data`).
+
+## License
+
+MIT: see [LICENSE](LICENSE).

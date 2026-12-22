@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <PackageId>Dce.Sdk</PackageId>
     <Version>0.1.0</Version>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/sajonaro/distr-comp-eng</RepositoryUrl>
     <Description>SDK for DCE tasks: the task contract (params, inputs, outputs) with Apache Arrow helpers.</Description>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
