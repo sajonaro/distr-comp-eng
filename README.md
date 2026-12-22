@@ -202,7 +202,7 @@ apps/actuarial/         the Excel model: inputs, calibration, montecarlo, result
                         simulate-go/ (the Go simulation); e2e/ (inputs, DagRuns, walkthrough); tests/
 deploy/                 chart/ (Helm: CRD, driver, Postgres, shares), values/ (kind, example),
                         terraform/ (the chart as a helm_release), dev/ (kind cluster, Samba and NFS fixtures)
-docs/diagrams/          gen.py draws every diagram
+docs/diagrams/          components.svg, internals.svg
 ```
 
 ## Limits
