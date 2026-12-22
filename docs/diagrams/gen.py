@@ -144,7 +144,7 @@ d = D("components", 1120, 848,
       "starts a durable DBOS workflow per run, checkpointed in Postgres, and its Job executor asks the API server for one "
       "Job per task attempt; task pods run app code, Python with the optional dce-sdk or a plain Go binary, reading and "
       "writing Arrow files on the data volume and the Excel folder on the SMB share.",
-      "DCE · COMPONENTS", "Your code in pods, DCE around it, Kubernetes underneath")
+      "DCE · COMPONENTS", "What runs where in a DCE deployment")
 d.zone(240, 136, 848, 600, "KUBERNETES · NAMESPACE DCE")
 d.zone(264, 168, 368, 352, "DCE DRIVER · dce/")
 d.zone(672, 360, 392, 200, "TASK PODS · apps/")
@@ -196,7 +196,7 @@ d = D("internals", 1088, 840,
       "to it; run_dag enqueues ready tasks on per-device queues, run_task workflows run launch and wait steps "
       "against the Kubernetes API, which starts one pod per attempt that reads and writes the data volume; every step "
       "is checkpointed in Postgres and replayed on restart, and finished tasks message their output directory to run_dag.",
-      "DCE · INTERNALS", "Two workflows, two queues, one pod per attempt")
+      "DCE · INTERNALS", "How the driver executes a DagRun")
 d.zone(32, 136, 688, 464, "DRIVER · DCE.ENGINE + DCE.KUBE")
 d.zone(768, 136, 288, 464, "KUBERNETES")
 d.arrow("M 144,176 V 116 Q 144,108 152,108 H 1064 Q 1072,108 1072,116 V 512 Q 1072,520 1064,520 H 1008",
@@ -246,7 +246,7 @@ d = D("how-to-use", 1088, 640,
       "simulate (8 shards of the 400,000 years in parallel, in Python or Go) and report (risk measures, EP curve and "
       "results.xlsx, which needs every shard); the workbook comes back to the share and to the user's machine, and "
       "changing an assumption and running again gives a new results folder.",
-      "DCE · HOW TO USE", "Excel in, Excel out, one command in between", out=E2E)
+      "DCE · HOW TO USE", "Running the Excel model on DCE", out=E2E)
 d.zone(32, 376, 1024, 168, "3 · DCE PIPELINE")
 # user steps
 d.arrow("M 256,208 H 352", MUTED)                                             # prepare -> run
