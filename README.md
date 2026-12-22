@@ -142,7 +142,7 @@ a file of your own; [values.yaml](deploy/chart/values.yaml) documents each one.
 | `image`, `tasks.imageRewrite` | where the driver and app images come from (your registry) |
 | `data.hostPath` or `data.claim` | where task outputs live: a node directory, or a ReadWriteMany PVC for multi-node |
 | `database` | the bundled Postgres (on a PVC), or `url` / `existingSecret` for your own |
-| `shares` | Windows file shares (SMB) that DagRuns mount, e.g. the actuary's folder |
+| `shares` | file shares that DagRuns mount, e.g. the actuary's folder: SMB (a Windows share) or NFS |
 | `service` | how the CLI reaches the driver: ClusterIP + port-forward, NodePort, LoadBalancer |
 | `tasks.maxPods`, `tasks.gpu`, ... | pod caps, GPU node placement, Job TTL |
 
@@ -153,14 +153,18 @@ make up
 # any cluster: copy .env.example to .env and deploy/values/cluster.example.yaml to
 # deploy/values/my-cluster.local.yaml, fill both in, then
 make build push    # images -> $REGISTRY
-make deploy        # helm, with $DCE_KUBECONFIG
+make terraform A="apply -auto-approve"   # the chart as a helm_release, Terraform in a container
+make deploy        # ...or: helm, with $DCE_KUBECONFIG
 make apply         # ...or: helm renders locally, $KUBECTL applies (a cluster behind a wrapper)
 make cli A=ls      # the dce CLI against $DCE_URL
+make headlamp      # Kubernetes web UI on http://localhost:4466: DagRuns, Jobs, pod logs
 # ...or render plain manifests for whatever applies them (GitOps):
 make manifests > dce.yaml
 ```
 
-With Terraform, [deploy/terraform](deploy/terraform) installs the same chart as a `helm_release`.
+The tools that need the cluster run as containers in [compose.yaml](compose.yaml): Terraform
+([deploy/terraform](deploy/terraform)), crane (image push) and Headlamp. Each gets one file of
+`~/.kube`, the kubeconfig `DCE_KUBECONFIG` names, read-only; Headlamp listens on localhost only.
 
 `.env` and values files ending in `.local.yaml` are git-ignored: your infrastructure stays out
 of the repo, and `.env` is the one place that says how this checkout reaches it. Without `.env`,

@@ -10,6 +10,10 @@ NAMESPACE ?= dce
 RELEASE ?= dce
 VALUES ?= deploy/values/kind.yaml
 K := $(KUBECTL) -n $(NAMESPACE)
+# Terraform (compose.yaml): a workspace per cluster keeps their states apart
+TF_WORKSPACE ?= default
+TF := docker compose run --rm tf
+export VALUES NAMESPACE DCE_KUBECONFIG
 SMB_CSI := https://raw.githubusercontent.com/kubernetes-csi/csi-driver-smb/master/deploy/v1.20.4
 RUN ?=
 # for push: host[:port]/path the cluster pulls from, and crane flags (--insecure for plain HTTP)
@@ -20,7 +24,7 @@ DATA := $(CURDIR)/.data
 ACT := apps/actuarial
 IMAGES := dce dce-actuarial dce-actuarial-go
 
-.PHONY: help up cluster build images image image-apps deploy apply manifests kube cli redeploy down test test-sdks e2e e2e-go e2e-upload \
+.PHONY: help up cluster build images image image-apps deploy apply manifests terraform headlamp headlamp-down kube cli redeploy down test test-sdks e2e e2e-go e2e-upload \
         gpu-fake jobs logs kill-driver nfs smb clean-data push psql
 
 help:            ## list targets
@@ -57,6 +61,18 @@ apply:           ## render the chart with $(VALUES) and apply it with $(KUBECTL)
 
 manifests:       ## render the chart with $(VALUES), for clusters you apply to some other way
 	@helm template $(RELEASE) deploy/chart -n $(NAMESPACE) -f $(VALUES) --include-crds
+
+terraform:       ## deploy/terraform in a container, against .env's cluster: make terraform A="apply -auto-approve"
+	$(TF) init -input=false
+	$(TF) workspace select -or-create=true $(TF_WORKSPACE)
+	$(TF) $(or $(A),plan)
+
+headlamp:        ## Kubernetes web UI for the configured cluster on localhost (make headlamp-down)
+	docker compose up -d headlamp
+	@echo "Headlamp: http://localhost:$${HEADLAMP_PORT:-4466}"
+
+headlamp-down:
+	docker compose down headlamp
 
 kube:            ## kubectl against the configured cluster: make kube A="get pods"
 	$(K) $(A)
@@ -119,10 +135,9 @@ psql:            ## poke at the control plane (DBOS tables, schema dbos)
 	$(K) exec -it deploy/$(RELEASE)-postgres -- psql -U dce dce
 
 # ---- a real cluster -----------------------------------------------------------------
-push:            ## push all images (make build first) to $(REGISTRY) (crane in a container; no docker config change)
+push:            ## push all images (make build first) to $(REGISTRY) (crane, from compose.yaml)
 	@test -n "$(REGISTRY)" || (echo "set REGISTRY=host[:port]/path" && exit 1)
 	@mkdir -p $(PUSH)
 	for i in $(IMAGES); do docker save $$i:dev -o $(PUSH)/$$i.tar && chmod 644 $(PUSH)/$$i.tar && \
-	  docker run --rm --network host -v $(PUSH):/w gcr.io/go-containerregistry/crane:latest \
-	    push $(CRANE_FLAGS) /w/$$i.tar $(REGISTRY)/$$i:dev; done
+	  docker compose run --rm crane push $(CRANE_FLAGS) /w/$$i.tar $(REGISTRY)/$$i:dev; done
 	rm -rf $(PUSH)

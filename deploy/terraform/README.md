@@ -3,13 +3,24 @@
 This installs the Helm chart ([../chart](../chart)) as one `helm_release`. Use it when your
 cluster is managed with Terraform; otherwise `make deploy` does the same thing.
 
+From the repo root, Terraform runs in a container (the `tf` service of
+[compose.yaml](../../compose.yaml)) with its variables taken from `.env`:
+
 ```bash
-cd deploy/terraform
-cp terraform.tfvars.example terraform.tfvars          # git-ignored: kubeconfig, values files
-export TF_VAR_database_password=...                   # bundled Postgres; keeps it out of files
-terraform init
-terraform apply
+make terraform                          # init, select workspace $TF_WORKSPACE, plan
+make terraform A="apply -auto-approve"
+make terraform A="destroy -auto-approve"
 ```
+
+| .env | becomes |
+|---|---|
+| `DCE_KUBECONFIG` | the kubeconfig, mounted read-only (`kubeconfig`) |
+| `VALUES`, `NAMESPACE` | `values_files`, `namespace` |
+| `DATABASE_PASSWORD` | `database_password` |
+| `TF_WORKSPACE` | the workspace: one per cluster, so their states stay apart |
+
+With a local Terraform instead, use `terraform.tfvars` (from `terraform.tfvars.example`) and the
+variables below.
 
 | variable | default | |
 |---|---|---|

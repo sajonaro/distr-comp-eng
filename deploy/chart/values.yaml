@@ -38,7 +38,7 @@ database:
   url: ""                   # bundled: false: postgresql://user:password@host:5432/db
   existingSecret: ""        # ...or the name of a Secret with key `url`
 
-# Windows file shares (SMB) as PVCs, for DagRuns to mount: cluster.mounts: {share: {claim: <name>}}.
+# File shares (SMB, or NFS) as PVCs, for DagRuns to mount: cluster.mounts: {share: {claim: <name>}}.
 # Needs the SMB CSI driver (https://github.com/kubernetes-csi/csi-driver-smb) on the cluster.
 shares: {}
 #  models:                          # the PVC's name
@@ -46,6 +46,8 @@ shares: {}
 #    secret: smb-creds              # a Secret you create, with keys username and password
 #    size: 10Gi
 #    mountOptions: [vers=3.0, dir_mode=0777, file_mode=0777]
+#  exports:                         # an NFS export instead: no CSI driver needed
+#    nfs: {server: nfs.example.com, path: /exports}
 
 # How the dce CLI reaches the driver's HTTP API.
 service:

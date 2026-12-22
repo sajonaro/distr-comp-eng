@@ -1,4 +1,4 @@
-{{- /* Each entry of .Values.shares: an SMB share as a PersistentVolume plus a claim DagRuns mount. */ -}}
+{{- /* Each entry of .Values.shares: an SMB or NFS share as a PersistentVolume plus a claim DagRuns mount. */ -}}
 {{- range $name, $s := .Values.shares }}
 ---
 apiVersion: v1
@@ -11,6 +11,12 @@ spec:
   accessModes: [ReadWriteMany]
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
+  {{- if $s.nfs }}
+  mountOptions: {{ $s.mountOptions | default (list "nfsvers=4.1" "hard") | toJson }}
+  nfs:
+    server: {{ required (printf "shares.%s.nfs.server" $name) $s.nfs.server | quote }}
+    path: {{ $s.nfs.path | default "/" | quote }}
+  {{- else }}
   mountOptions: {{ $s.mountOptions | default (list "vers=3.0" "dir_mode=0777" "file_mode=0777") | toJson }}
   csi:
     driver: smb.csi.k8s.io
@@ -19,6 +25,7 @@ spec:
     nodeStageSecretRef:
       name: {{ required (printf "shares.%s.secret: a Secret with username and password" $name) $s.secret }}
       namespace: {{ $.Release.Namespace }}
+  {{- end }}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

@@ -7,7 +7,7 @@ resource "helm_release" "dce" {
 
   values = [for f in var.values_files : file(f)]
   set    = [for k, v in var.set : { name = k, value = v }]
-  set_sensitive = var.database_password == null ? [] : [
+  set_sensitive = coalesce(var.database_password, "") == "" ? [] : [
     { name = "database.password", value = var.database_password },
   ]
 

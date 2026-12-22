@@ -1,0 +1,42 @@
+# Tools that run in containers, configured from .env (compose reads it from this folder).
+# Use them through the Makefile: make terraform A=plan, make push, make headlamp.
+# Each gets the one kubeconfig named by DCE_KUBECONFIG, read-only, and nothing else of ~/.kube.
+volumes:
+  tfdata:
+
+services:
+  tf:
+    # pinned: the same Terraform for everyone
+    image: hashicorp/terraform:1.14
+    # the cluster API is reached the way this machine reaches it
+    network_mode: host
+    volumes:
+      - tfdata:/tfdata
+      - ${PWD}:/dce
+      # the container sees this one kubeconfig and nothing else of ~/.kube
+      - ${DCE_KUBECONFIG:-./.kube/kind-dce.yaml}:/kube/config:ro
+    working_dir: /dce/deploy/terraform
+    environment:
+      - TF_DATA_DIR=/tfdata
+      - TF_VAR_kubeconfig=/kube/config
+      - TF_VAR_namespace=${NAMESPACE:-dce}
+      - TF_VAR_values_files=["../../${VALUES:-deploy/values/kind.yaml}"]
+      - TF_VAR_database_password=${DATABASE_PASSWORD:-}
+
+  crane:
+    # pushes the image tarballs `make push` saves; no docker login or daemon config change
+    image: gcr.io/go-containerregistry/crane:latest
+    network_mode: host
+    volumes:
+      - ${PWD}/.push:/w
+
+  headlamp:
+    # Kubernetes web UI: DagRuns, Jobs, pods and their logs while a run goes. http://localhost:4466
+    image: ghcr.io/headlamp-k8s/headlamp:v0.47.0
+    network_mode: host
+    # it holds the cluster's credentials: listen on this machine only, never the LAN
+    command: [-kubeconfig, /kube/config, -listen-addr, 127.0.0.1, -port, "${HEADLAMP_PORT:-4466}"]
+    # the kubeconfig is usually readable by its owner only
+    user: "0:0"
+    volumes:
+      - ${DCE_KUBECONFIG:-./.kube/kind-dce.yaml}:/kube/config:ro
