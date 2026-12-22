@@ -1,0 +1,39 @@
+# Dev fixture for kind: a Samba server standing in for a Windows file server, plus the
+# credentials Secret. The share's PV and PVC come from the chart (shares: in deploy/values/kind.yaml).
+# Its files are ./.data/smb-share on your machine. A real Windows share needs none of this:
+# create the Secret with real credentials and point shares.<name>.source at //server/share.
+apiVersion: v1
+kind: Secret
+metadata: {name: smb-creds}
+stringData: {username: dce, password: dce-toy-only}   # toy credentials, never real ones
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: smb-server}
+spec:
+  selector: {matchLabels: {app: smb-server}}
+  template:
+    metadata: {labels: {app: smb-server}}
+    spec:
+      containers:
+        - name: samba
+          image: andyzhangx/samba:win-fix   # the SMB CSI project's own test server
+          env:
+            - {name: PERMISSIONS, value: "0777"}
+            - name: USERNAME
+              valueFrom: {secretKeyRef: {name: smb-creds, key: username}}
+            - name: PASSWORD
+              valueFrom: {secretKeyRef: {name: smb-creds, key: password}}
+          args: ["-u", "$(USERNAME);$(PASSWORD)", "-s", "share;/smbshare/;yes;no;no;all;none", "-p"]
+          ports: [{containerPort: 445}]
+          volumeMounts: [{name: export, mountPath: /smbshare}]
+      volumes:
+        - name: export
+          hostPath: {path: /dce-data/smb-share, type: DirectoryOrCreate}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: smb-server}
+spec:
+  selector: {app: smb-server}
+  ports: [{port: 445}]

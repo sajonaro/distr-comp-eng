@@ -1,0 +1,63 @@
+{{- $t := .Values.tasks -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-driver
+  labels: {{- include "dce.labels" . | nindent 4 }}
+spec:
+  replicas: 1                 # one DBOS executor: see Limits in the README
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: driver}
+  template:
+    metadata:
+      labels:
+        {{- include "dce.labels" . | nindent 8 }}
+        app.kubernetes.io/component: driver
+    spec:
+      serviceAccountName: {{ .Release.Name }}-driver
+      containers:
+        - name: driver
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - {name: DCE_NAMESPACE, value: {{ .Release.Namespace | quote }}}
+            - {name: DCE_DATA, value: {{ include "dce.dataEnv" . | quote }}}
+            - {name: DCE_DEFAULT_IMAGE, value: {{ $t.defaultImage | quote }}}
+            - {name: DCE_IMAGE_REWRITE, value: {{ $t.imageRewrite | toJson | quote }}}
+            - {name: DCE_PULL_POLICY, value: {{ $t.pullPolicy | quote }}}
+            - {name: DCE_MAX_PODS, value: {{ $t.maxPods | quote }}}
+            - {name: DCE_MAX_GPU_PODS, value: {{ $t.maxGpuPods | quote }}}
+            - {name: DCE_JOB_TTL_S, value: {{ $t.jobTtlSeconds | quote }}}
+            - {name: DCE_GPU, value: {{ $t.gpu | toJson | quote }}}
+            - {name: DCE_THREADS, value: {{ .Values.driver.threads | quote }}}
+            - name: DCE_DB_URL
+              valueFrom: {secretKeyRef: {name: {{ include "dce.dbSecret" . }}, key: url}}
+            {{- with .Values.driver.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          volumeMounts:   # the data volume, read-only: the HTTP API serves task outputs from it
+            - {name: data, mountPath: /dce/data, readOnly: true}
+          ports: [{name: http, containerPort: 8000}]
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 3
+          resources: {{- toYaml .Values.driver.resources | nindent 12 }}
+      volumes:
+        - name: data
+          {{- include "dce.dataSource" . | nindent 10 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-driver
+  labels: {{- include "dce.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  selector: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: driver}
+  ports:
+    - port: {{ .Values.service.port }}
+      targetPort: http
+      {{- with .Values.service.nodePort }}
+      nodePort: {{ . }}
+      {{- end }}

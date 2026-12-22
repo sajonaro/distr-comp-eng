@@ -1,0 +1,33 @@
+{{- /* Each entry of .Values.shares: an SMB share as a PersistentVolume plus a claim DagRuns mount. */ -}}
+{{- range $name, $s := .Values.shares }}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ $.Release.Namespace }}-{{ $name }}   # PVs are cluster-wide: prefixed with the namespace
+  labels: {{- include "dce.labels" $ | nindent 4 }}
+spec:
+  capacity: {storage: {{ $s.size | default "10Gi" }}}
+  accessModes: [ReadWriteMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions: {{ $s.mountOptions | default (list "vers=3.0" "dir_mode=0777" "file_mode=0777") | toJson }}
+  csi:
+    driver: smb.csi.k8s.io
+    volumeHandle: {{ $.Release.Namespace }}-{{ $name }}
+    volumeAttributes: {source: {{ required (printf "shares.%s.source: the share, //server/share" $name) $s.source | quote }}}
+    nodeStageSecretRef:
+      name: {{ required (printf "shares.%s.secret: a Secret with username and password" $name) $s.secret }}
+      namespace: {{ $.Release.Namespace }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}
+  labels: {{- include "dce.labels" $ | nindent 4 }}
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: ""
+  volumeName: {{ $.Release.Namespace }}-{{ $name }}
+  resources: {requests: {storage: {{ $s.size | default "10Gi" }}}}
+{{- end }}

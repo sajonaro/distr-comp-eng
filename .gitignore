@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.kube/
+.pytest_cache/
+.data/
+.push/
+results/
+*.local.yaml
+bin/
+obj/

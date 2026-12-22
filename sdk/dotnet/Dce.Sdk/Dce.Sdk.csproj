@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The DCE task contract for .NET (C#, F#, VB): params, inputs, outputs, exit code. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PackageId>Dce.Sdk</PackageId>
+    <Version>0.1.0</Version>
+    <Description>SDK for DCE tasks: the task contract (params, inputs, outputs) with Apache Arrow helpers.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Apache.Arrow" Version="23.0.0" />
+  </ItemGroup>
+</Project>

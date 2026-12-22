@@ -1,0 +1,31 @@
+# A real, multi-node cluster. Copy this file, fill in your values, then:
+#   make push REGISTRY=registry.example.com/team          # build and push the images
+#   make deploy VALUES=my-cluster.yaml DCE_KUBECONFIG=~/.kube/my-cluster
+# or, when only some other tool can reach the cluster:
+#   make manifests VALUES=my-cluster.yaml > dce.yaml       # then apply dce.yaml there
+image:
+  repository: registry.example.com/team/dce
+  tag: dev
+  pullPolicy: Always                          # :dev is mutable: never run a stale copy
+
+tasks:
+  imageRewrite: {"dce-": "registry.example.com/team/dce-"}   # DagRuns say dce-actuarial:dev
+  pullPolicy: Always
+  maxPods: 16
+  # gpu: {resource: nvidia.com/gpu, node_selector: {nvidia.com/gpu.present: "true"}}
+
+data:
+  claim: dce-data                             # an existing ReadWriteMany PVC: tasks on any node share it
+
+database:
+  bundled: true                               # or bundled: false and url / existingSecret
+  password: change-me
+
+shares:
+  win-share:                                  # what the Excel example mounts
+    source: //fileserver.example.com/actuarial
+    secret: smb-creds                         # kubectl create secret generic smb-creds --from-literal=username=... --from-literal=password=...
+
+service:
+  type: NodePort
+  nodePort: 30080

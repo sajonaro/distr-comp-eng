@@ -1,0 +1,55 @@
+# Dev fixture for kind: an NFS server inside the cluster and a ReadWriteMany claim, dce-nfs, to try
+# multi-node style data (data.claim: dce-nfs). On a real cluster use your NAS / EFS / Filestore.
+# Under multi-GB writes, loopback NFS on a single kind node can deadlock.
+#
+# Kubelet mounts NFS from the node's network namespace, where cluster DNS doesn't
+# resolve, so the Service gets a fixed ClusterIP and the PV uses that IP.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: nfs-server}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: nfs-server}}
+  template:
+    metadata: {labels: {app: nfs-server}}
+    spec:
+      containers:
+        - name: nfs
+          image: registry.k8s.io/volume-nfs:0.8   # the NFS server used by Kubernetes' own e2e tests
+          securityContext: {privileged: true}
+          ports: [{name: nfs, containerPort: 2049}, {name: mountd, containerPort: 20048}, {name: rpcbind, containerPort: 111}]
+          volumeMounts: [{name: export, mountPath: /exports}]
+      volumes:
+        - name: export
+          hostPath: {path: /dce-data/nfs-export, type: DirectoryOrCreate}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: nfs-server}
+spec:
+  clusterIP: 10.96.200.200
+  selector: {app: nfs-server}
+  ports:
+    - {name: nfs, port: 2049}
+    - {name: mountd, port: 20048}
+    - {name: rpcbind, port: 111}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata: {name: dce-nfs}
+spec:
+  capacity: {storage: 100Gi}
+  accessModes: [ReadWriteMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions: [nfsvers=4.1, hard]
+  nfs: {server: 10.96.200.200, path: /}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: dce-nfs}
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: ""
+  volumeName: dce-nfs
+  resources: {requests: {storage: 100Gi}}

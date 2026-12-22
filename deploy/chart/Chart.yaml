@@ -1,0 +1,6 @@
+apiVersion: v2
+name: dce
+description: DCE, a lean distributed calculation engine. The DagRun CRD, the driver (DBOS on Postgres), and optionally a bundled Postgres and SMB shares.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

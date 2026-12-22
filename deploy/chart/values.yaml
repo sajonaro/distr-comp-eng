@@ -1,0 +1,60 @@
+# DCE configuration. Everything about *your* cluster goes in a values file of your own:
+#   helm upgrade --install dce deploy/chart -n dce --create-namespace -f my-values.yaml
+# deploy/values/ has examples: kind.yaml (local) and cluster.example.yaml (a real cluster).
+
+# The driver image (dce/, built from the repo's Dockerfile).
+image:
+  repository: dce
+  tag: dev
+  pullPolicy: IfNotPresent
+
+# How the driver starts task pods.
+tasks:
+  defaultImage: ""          # image of nodes whose DagRun names none
+  imageRewrite: {}          # {prefix: replacement}: DagRuns say "dce-actuarial:dev", pods pull
+                            # e2e: {"dce-": "registry.example.com/team/dce-"}
+  pullPolicy: IfNotPresent  # use Always with mutable tags such as :dev
+  maxPods: 8                # CPU task pods at once, across all runs
+  maxGpuPods: 1             # GPU task pods at once, across all runs
+  jobTtlSeconds: 3600       # how long finished Jobs and their logs are kept
+  gpu:
+    resource: nvidia.com/gpu
+    # node_selector: {nvidia.com/gpu.present: "true"}
+    # tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+    # runtime_class: nvidia
+
+# Where task outputs (Arrow files) live. Every task pod and the driver mount it.
+# claim wins over hostPath.
+data:
+  hostPath: /dce-data       # a node directory: single-node clusters only
+  claim: ""                 # an existing ReadWriteMany PVC (NFS, CephFS, EFS, Azure Files...)
+
+# The DBOS system database: the driver's checkpoints, never task data.
+database:
+  bundled: true             # run a Postgres in the release, on a PVC
+  password: dce             # bundled only; change it
+  storage: 2Gi
+  storageClass: ""          # "" = the cluster's default
+  url: ""                   # bundled: false: postgresql://user:password@host:5432/db
+  existingSecret: ""        # ...or the name of a Secret with key `url`
+
+# Windows file shares (SMB) as PVCs, for DagRuns to mount: cluster.mounts: {share: {claim: <name>}}.
+# Needs the SMB CSI driver (https://github.com/kubernetes-csi/csi-driver-smb) on the cluster.
+shares: {}
+#  models:                          # the PVC's name
+#    source: //fileserver/models    # the share
+#    secret: smb-creds              # a Secret you create, with keys username and password
+#    size: 10Gi
+#    mountOptions: [vers=3.0, dir_mode=0777, file_mode=0777]
+
+# How the dce CLI reaches the driver's HTTP API.
+service:
+  type: ClusterIP           # or NodePort (set nodePort), or LoadBalancer
+  nodePort: null
+  port: 8000
+
+driver:
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+  threads: 256              # one per task attempt in flight
+  extraEnv: []              # more DCE_* settings, see dce/config.py

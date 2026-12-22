@@ -1,0 +1,75 @@
+{{- $db := .Values.database -}}
+{{- $host := printf "%s-postgres.%s.svc" .Release.Name .Release.Namespace -}}
+{{- if not $db.existingSecret }}
+{{- if and (not $db.bundled) (not $db.url) }}{{ fail "database: set bundled: true, a url, or an existingSecret" }}{{ end }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "dce.dbSecret" . }}
+  labels: {{- include "dce.labels" . | nindent 4 }}
+stringData:
+  url: {{ ternary (printf "postgresql://dce:%s@%s:5432/dce" $db.password $host) $db.url $db.bundled | quote }}
+  {{- if $db.bundled }}
+  password: {{ $db.password | quote }}
+  {{- end }}
+{{- end }}
+{{- if $db.bundled }}
+---
+# Postgres for the DBOS system tables (schema "dbos"): control state only, never task data.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Release.Name }}-postgres
+  labels: {{- include "dce.labels" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with $db.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources: {requests: {storage: {{ $db.storage }}}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-postgres
+  labels: {{- include "dce.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}  # one pod at a time on the volume
+  selector:
+    matchLabels: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: postgres}
+  template:
+    metadata:
+      labels:
+        {{- include "dce.labels" . | nindent 8 }}
+        app.kubernetes.io/component: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - {name: POSTGRES_USER, value: dce}
+            - {name: POSTGRES_DB, value: dce}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ include "dce.dbSecret" . }}, key: password}}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}   # a subdir: a volume root may hold lost+found
+          ports: [{containerPort: 5432}]
+          readinessProbe:
+            exec: {command: [pg_isready, -U, dce]}
+            periodSeconds: 2
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+          volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: {{ .Release.Name }}-postgres}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-postgres
+  labels: {{- include "dce.labels" . | nindent 4 }}
+spec:
+  selector: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: postgres}
+  ports: [{port: 5432}]
+{{- end }}

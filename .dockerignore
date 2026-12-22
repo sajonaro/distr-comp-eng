@@ -1,0 +1,5 @@
+.venv
+.git
+.kube
+**/__pycache__
+dce/tests

@@ -1,0 +1,37 @@
+# The driver manages Jobs and DagRuns, reads pods and their logs, and records Events, in its
+# own namespace only.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Release.Name }}-driver
+  labels: {{- include "dce.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ .Release.Name }}-driver
+  labels: {{- include "dce.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [batch]
+    resources: [jobs, jobs/status]
+    verbs: [create, get, list, watch, delete, deletecollection]
+  - apiGroups: [""]
+    resources: [pods, pods/log]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [events]
+    verbs: [create]
+  - apiGroups: [dce.dev]
+    resources: [dagruns]
+    verbs: [get, list, watch, create, patch]
+  - apiGroups: [dce.dev]
+    resources: [dagruns/status]
+    verbs: [get, patch, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Release.Name }}-driver
+  labels: {{- include "dce.labels" . | nindent 4 }}
+subjects: [{kind: ServiceAccount, name: {{ .Release.Name }}-driver, namespace: {{ .Release.Namespace }}}]
+roleRef: {kind: Role, name: {{ .Release.Name }}-driver, apiGroup: rbac.authorization.k8s.io}

@@ -1,0 +1,32 @@
+# dagrun.yaml with the simulation shards in Go instead of Python (apps/actuarial/simulate-go).
+# Same files in and out (portfolio.json -> years.arrow), so prepare and report don't change:
+# only the simulate node's image and command differ. Go draws its own random numbers, so the
+# results match the Python run statistically, not to the cent.
+apiVersion: dce.dev/v1alpha1
+kind: DagRun
+metadata: {generateName: scr-2026q4-go-}
+spec:
+  cluster:
+    image: dce-actuarial:dev
+    max_parallel: 8
+    defaults: {cpu: 250m, memory: 512Mi, retries: 2, timeout_s: 900}
+    mounts:
+      share: {claim: win-share, read_only: false}
+  nodes:
+    - name: prepare
+      command: [dce-task, actuarial.tasks:prepare]
+      params: {folder: /dce/mnt/share/scr-2026q4}
+
+    - name: simulate
+      image: dce-actuarial-go:dev       # <- the only difference: a Go binary, no Python
+      command: [/simulate]
+      deps: [prepare]
+      fan_out: 8
+      cpu: 750m
+      memory: 1Gi
+
+    - name: report
+      command: [dce-task, actuarial.tasks:report]
+      deps: [prepare, simulate]
+      memory: 1Gi
+      params: {publish_to: /dce/mnt/share/scr-2026q4/results}

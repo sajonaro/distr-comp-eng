@@ -1,0 +1,13 @@
+[project]
+name = "dce-actuarial"
+version = "0.1.0"
+description = "Actuarial workloads on DCE: Monte Carlo SCR and an Excel-defined model"
+requires-python = ">=3.11"
+dependencies = ["dce-sdk", "numpy>=2.0", "pyarrow>=18", "openpyxl>=3.1"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["actuarial"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

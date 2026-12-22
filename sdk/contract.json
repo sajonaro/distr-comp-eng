@@ -1,0 +1,46 @@
+{
+  "env": {
+    "DCE_RUN_ID": "r1a2b3c",
+    "DCE_RUN_NAME": "scr-2026q4-ab12",
+    "DCE_TASK": "report",
+    "DCE_ATTEMPT": "2",
+    "DCE_DEVICE": "gpu",
+    "DCE_OUT": "/dce/out",
+    "DCE_DATA": "/dce/data",
+    "DCE_INPUTS": "{\"simulate-0\": \"/dce/data/r1a2b3c/simulate-0/attempt-1\", \"prepare\": \"/dce/data/r1a2b3c/prepare/attempt-2\"}",
+    "DCE_PARAMS": "{\"shard\": 3, \"shards\": 8, \"mode\": \"fast\", \"levels\": [0.99, 0.995]}",
+    "DCE_IN_SIMULATE_0": "/dce/data/r1a2b3c/simulate-0/attempt-1",
+    "DCE_IN_PREPARE": "/dce/data/r1a2b3c/prepare/attempt-2",
+    "DCE_PARAM_SHARD": "3",
+    "DCE_PARAM_SHARDS": "8",
+    "DCE_PARAM_MODE": "fast",
+    "DCE_PARAM_LEVELS": "[0.99, 0.995]"
+  },
+  "expect": {
+    "run_id": "r1a2b3c",
+    "run_name": "scr-2026q4-ab12",
+    "task": "report",
+    "attempt": 2,
+    "device": "gpu",
+    "params": {
+      "shard": 3,
+      "shards": 8,
+      "mode": "fast",
+      "levels": [
+        0.99,
+        0.995
+      ]
+    },
+    "inputs": [
+      [
+        "simulate-0",
+        "/dce/data/r1a2b3c/simulate-0/attempt-1"
+      ],
+      [
+        "prepare",
+        "/dce/data/r1a2b3c/prepare/attempt-2"
+      ]
+    ],
+    "out": "/dce/out"
+  }
+}

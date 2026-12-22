@@ -1,0 +1,13 @@
+DCE is installed in namespace {{ .Release.Namespace }}.
+
+  kubectl -n {{ .Release.Namespace }} get dagruns
+  kubectl -n {{ .Release.Namespace }} create -f apps/actuarial/e2e/dagrun.yaml
+
+The dce CLI talks to the driver's HTTP API (service {{ .Release.Name }}-driver, port {{ .Values.service.port }}):
+{{- if eq .Values.service.type "NodePort" }}
+  export DCE_URL=http://<node-address>:{{ .Values.service.nodePort | default "<nodePort>" }}
+{{- else }}
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Release.Name }}-driver 18080:{{ .Values.service.port }} &
+  export DCE_URL=http://localhost:18080
+{{- end }}
+  dce run apps/actuarial/e2e/dagrun.yaml

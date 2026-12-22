@@ -1,0 +1,104 @@
+# DagRun: one run of a DAG, as a Kubernetes object.
+#   kubectl create -f apps/actuarial/e2e/dagrun.yaml              start a run
+#   kubectl get dagruns                                            phase and progress
+#   kubectl describe dagrun <run>                                  its history (events)
+#   kubectl patch dagrun <run> --type=merge -p '{"spec":{"cancel":true}}'   cancel (false = resume)
+#   kubectl delete dagrun <run>                                    cancel; its Jobs go with it
+# The dce driver is the controller: it runs each DagRun as a durable DBOS workflow and writes
+# progress into .status. This schema rejects unknown or mistyped fields at `kubectl apply`;
+# what a schema can't check (cycles, unknown deps) the controller rejects: phase Failed, the
+# reason in .status.message and a Rejected event. dce/tests checks this schema against dce/api.py.
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: dagruns.dce.dev
+spec:
+  group: dce.dev
+  scope: Namespaced
+  names: {kind: DagRun, plural: dagruns, singular: dagrun, shortNames: [dr]}
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources: {status: {}}
+      additionalPrinterColumns:
+        - {name: Phase, type: string, jsonPath: .status.phase}
+        - {name: Done, type: string, jsonPath: .status.progress}
+        - {name: Run, type: string, jsonPath: .status.runId}
+        - {name: Age, type: date, jsonPath: .metadata.creationTimestamp}
+        - {name: Message, type: string, jsonPath: .status.message, priority: 1}
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required: [nodes]
+              properties:
+                cancel: {type: boolean, description: "true cancels the run; false again resumes it"}
+                cluster:
+                  type: object
+                  properties:
+                    image: {type: string, description: "default image of every node"}
+                    max_parallel: {type: integer, minimum: 1, description: "tasks of this run in flight"}
+                    defaults:
+                      type: object
+                      properties:
+                        cpu: {x-kubernetes-int-or-string: true}
+                        memory: {x-kubernetes-int-or-string: true}
+                        retries: {type: integer, minimum: 0}
+                        timeout_s: {type: integer, minimum: 1}
+                        backoff_s: {type: number, minimum: 0}
+                    data: &volume
+                      type: object
+                      description: "a node directory (host_path) or a PersistentVolumeClaim (claim)"
+                      properties:
+                        host_path: {type: string}
+                        claim: {type: string}
+                        read_only: {type: boolean}
+                    mounts:
+                      type: object
+                      description: "extra volumes, mounted at /dce/mnt/<name>"
+                      additionalProperties: *volume
+                nodes:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [name, command]
+                    properties:
+                      name: {type: string, pattern: '^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$'}
+                      command:
+                        x-kubernetes-preserve-unknown-fields: true
+                        description: list of strings, or one string run with sh -c
+                      image: {type: string}
+                      deps: {type: array, items: {type: string}}
+                      params: {type: object, x-kubernetes-preserve-unknown-fields: true}
+                      fan_out: {type: integer, minimum: 1, maximum: 256}
+                      device: {type: string, enum: [cpu, gpu]}
+                      gpus: {type: integer, minimum: 1}
+                      cpu: {x-kubernetes-int-or-string: true}
+                      memory: {x-kubernetes-int-or-string: true}
+                      retries: {type: integer, minimum: 0}
+                      timeout_s: {type: integer, minimum: 1}
+            status:
+              type: object
+              properties:
+                runId: {type: string}
+                phase: {type: string, enum: [Pending, Running, Succeeded, Failed, Cancelled]}
+                progress: {type: string}
+                message: {type: string}
+                startedAt: {type: string}
+                finishedAt: {type: string}
+                tasks:
+                  type: object
+                  additionalProperties:
+                    type: object
+                    properties:
+                      phase: {type: string}
+                      device: {type: string}
+                      attempt: {type: integer}
+                      dir: {type: string}
+                outputs:
+                  type: object
+                  additionalProperties: {type: string}

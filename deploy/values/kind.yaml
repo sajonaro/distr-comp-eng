@@ -1,0 +1,10 @@
+# Local kind cluster (make up). Images are loaded into the node, task data is ./.data on your
+# machine (mounted at /dce-data on the node), the driver is on http://localhost:18080.
+image: {repository: dce, tag: dev}
+data: {hostPath: /dce-data}
+service: {type: NodePort, nodePort: 30080}   # deploy/dev/kind-cluster.yaml maps it to localhost:18080
+tasks: {maxPods: 6}
+shares:
+  win-share:                                 # the "Windows share": Samba from `make smb`
+    source: //smb-server.dce.svc.cluster.local/share
+    secret: smb-creds

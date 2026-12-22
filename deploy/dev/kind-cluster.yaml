@@ -1,0 +1,13 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: dce
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080   # driver NodePort -> http://localhost:18080
+        hostPort: 18080
+    extraMounts:
+      # task data (Arrow files) lives in ./.data on your machine, /dce-data on the node.
+      # __DATA_DIR__ is filled in by `make cluster` (kind wants an absolute path).
+      - hostPath: __DATA_DIR__
+        containerPath: /dce-data
